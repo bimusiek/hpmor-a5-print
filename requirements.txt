@@ -1,0 +1,6 @@
+fonttools
+reportlab
+pillow
+numpy
+pypdf
+uharfbuzz
