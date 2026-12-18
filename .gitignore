@@ -1,0 +1,4 @@
+build/
+out/
+.venv/
+.DS_Store
