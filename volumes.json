@@ -1,0 +1,5 @@
+[
+  {"number": 1, "word": "One", "subtitle": "and the Laws of Magic", "first": 1, "last": 37, "appendix": [11]},
+  {"number": 2, "word": "Two", "subtitle": "and the Light in Azkaban", "first": 38, "last": 77, "appendix": [64]},
+  {"number": 3, "word": "Three", "subtitle": "and the Enemy of Death", "first": 78, "last": 122, "exam": true}
+]

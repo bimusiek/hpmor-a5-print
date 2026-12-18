@@ -1,0 +1,120 @@
+% A5 three-volume print edition. Text, markup and fonts come from upstream/;
+% only page geometry, type size and front matter are set here.
+\documentclass[10pt,a5paper,twoside,openany,final]{memoir}
+
+% ---- Page: 148 x 210 mm, no bleed (nothing in the interior touches the edge)
+\settrimmedsize{210mm}{148mm}{*}
+\setstocksize{210mm}{148mm}
+\settrims{0pt}{0pt}
+\settypeblocksize{181mm}{116mm}{*}
+\setlrmargins{20mm}{*}{*}            % inner 20 mm for the glued spine, outer 12 mm
+\setulmargins{15mm}{*}{*}
+\setheadfoot{12pt}{7.5mm}
+\setheaderspaces{*}{3.5mm}{*}
+\checkandfixthelayout[lines]
+
+\input{layout/hp-header}
+\graphicspath{{./}}
+\hypersetup{hidelinks,pdftitle={\volumetitle}}
+
+% One-colour printing: upstream sets McGonagall's board in red and blue
+\renewcommand{\McGonagallWhiteBoard}[1]{%
+  \begin{center}
+    \newsavebox{\hpbox}%
+    \fontspec[ExternalLocation]{ArchitectsDaughter}
+    \savebox{\hpbox}{\MakeUppercase{#1}}
+    \vspace{0.5ex}
+    \usebox{\hpbox}
+    \settowidth{\versewidth}{\usebox{\hpbox}}
+    \vskip -1ex
+    \fontspec[ExternalLocation]{ArchitectsDaughter}
+    \resizebox{\versewidth}{.6ex}{\rotatebox{90}{I}}
+  \end{center}%
+}
+
+% ---- Running heads and folios
+\makeevenhead{headings}{}{\hpfont\footnotesize\textls[50]{\MakeUppercase{\volumetitle}}}{}
+% Long chapter titles shrink to one line instead of wrapping into the text
+\newsavebox{\hpheadbox}
+\newcommand{\hpfithead}[1]{\sbox{\hpheadbox}{\hpfont\footnotesize\textls[50]{#1}}%
+  \ifdim\wd\hpheadbox>\textwidth\resizebox{\textwidth}{!}{\usebox{\hpheadbox}}\else\usebox{\hpheadbox}\fi}
+\makeoddhead{headings}{}{\hpfithead{\leftmark}}{}
+\def\hpfolio{\Star\ \small\makebox[3.5em][c]{\thepage}\Star}
+\makeevenfoot{plain}{}{\hpfolio}{}
+\makeoddfoot{plain}{}{\hpfolio}{}
+\makeevenfoot{headings}{}{\hpfolio}{}
+\makeoddfoot{headings}{}{\hpfolio}{}
+
+% ---- Chapter openings
+\makeatletter
+\makechapterstyle{hpafive}{%
+  \setlength{\beforechapskip}{1.5\baselineskip}%
+  \setlength{\midchapskip}{0pt}%
+  \setlength{\afterchapskip}{1.2\baselineskip}%
+  \renewcommand*{\chapnamefont}{\hpfont\normalsize}%
+  \renewcommand*{\chapnumfont}{\chapnamefont}%
+  \renewcommand*{\chaptitlefont}{\hpfont\LARGE}%
+  \renewcommand*{\printchaptername}{\centering\chapnamefont\MakeUppercase{\textls[30]{\@chapapp}}}%
+  \renewcommand*{\printchapternum}{\chapnumfont\textls[30]{\thechapter}}%
+  \renewcommand*{\printchaptertitle}[1]{%
+    \vskip 0pt\begin{center}\chaptitlefont\textls[50]{\MakeUppercase{##1}}\end{center}\par}%
+  \renewcommand*{\chaptermark}[1]{\markboth{\MakeUppercase{##1}}{}}%
+  \renewcommand*{\tocmark}{\markboth{}{}}%
+}
+\makeatother
+\chapterstyle{hpafive}
+
+\setsecheadstyle{\scshape}
+\beforesecskip=1.2\baselineskip
+\aftersecskip=.5\baselineskip plus .3\baselineskip
+\setsechook{\nopagebreak\vskip 0pt plus 3\baselineskip\setsecnumformat{}}
+
+% ---- Contents: one line per chapter
+\settocdepth{chapter}
+\renewcommand*{\printtoctitle}[1]{\centering\hpfont\LARGE\MakeUppercase{#1}}
+\setlength{\cftbeforechapterskip}{0pt plus 1pt}
+\renewcommand*{\cftchapterfont}{\small}
+\renewcommand*{\cftchapterpagefont}{\small}
+\renewcommand*{\cftchapterleader}{\hfill}
+\setlength{\cftchapternumwidth}{2.6em}
+\setrmarg{3em plus 1fil}
+
+% Keep facing pages the same height where possible, but never stretch paragraphs
+\raggedbottom
+\setlength{\emergencystretch}{3em}
+
+% ---- Front and back matter
+\newcommand{\hpfrontmatter}{%
+  \pagestyle{empty}\aliaspagestyle{chapter}{empty}\pagenumbering{roman}%
+  \begin{center}
+    \vspace*{22mm}
+    {\hpfont\Huge\MakeUppercase{Harry Potter}\par\vspace{5mm}
+     \large\MakeUppercase{\volumesubtitle}\par\vspace{22mm}
+     \large\MakeUppercase{Volume \volumeword}\par\vspace{22mm}
+     \normalsize BY\par\vspace{3mm}
+     \LARGE\MakeUppercase{Eliezer Yudkowsky}\par}
+    \vfill
+    {\small \emph{Harry Potter and the Methods of Rationality}\\ chapters \volumerange}
+  \end{center}
+  \clearpage
+  {\small\null\vfill
+  \begin{center}
+  Fan fiction based on the characters and world of J.~K.~Rowling.\\[.6\baselineskip]
+  J.~K.~Rowling owns Harry Potter,\\ and no one owns the methods of rationality.\\[1.5\baselineskip]
+  Private copy. Not for sale.\\[1.5\baselineskip]
+  Original text, author’s notes and more: \url{https://hpmor.com}\\
+  Text of this edition: \url{https://github.com/hpmor-book/hpmor}\\[1.5\baselineskip]
+  The volume titles and the division into three volumes\\ belong to this private edition.\\[1.5\baselineskip]
+  Set in Alegreya and Lumos.
+  \end{center}
+  \vspace*{10mm}}
+  \clearpage
+  \tableofcontents*
+  \cleartorecto
+  \pagestyle{headings}\aliaspagestyle{chapter}{plain}\pagenumbering{arabic}%
+}
+% #1 = number of the first chapter minus one, so chapters match hpmor.com
+\newcommand{\hpstartat}[1]{\setcounter{chapter}{#1}}
+\newcommand{\hpch}[1]{\input{chapters/hpmor-chapter-#1}}
+% End on an even page: every sheet has two sides
+\AtEndDocument{\clearpage\ifodd\value{page}\else\thispagestyle{empty}\null\clearpage\fi}
