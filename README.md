@@ -1,6 +1,7 @@
 # HPMOR, three A5 volumes
 
-Private print edition of *Harry Potter and the Methods of Rationality*. Not for sale.
+Build scripts for a private print edition of *Harry Potter and the Methods of
+Rationality* by Eliezer Yudkowsky ([hpmor.com](https://hpmor.com)). Not for sale.
 
 | Vol. | Title | Chapters | Pages | Spine |
 |---|---|---|---|---|
@@ -24,9 +25,18 @@ the back of volumes I and II; the "Final Exam" post is an appendix to volume III
   DeviceCMYK, text as outlines, art centred on the board beside a 7 mm hinge.
 - **Spine:** widths quoted by the print shop per page count (`SHOP_SPINES`). The other
   case sizes are usual values, not the shop's: have them confirmed before printing.
+- **Corrections:** `fixes.py` holds the typing errors and layout flaws found in a review
+  of every page. They are applied to the build copy; each must match an exact count.
 - **Check:** `check_books.py` lists source passages it cannot find. The ones left are
   chapter-title macros, layout commands, the censor bars of chapter 89, a few very
   short openings, and chapter 64, where footnotes and section order lose its place.
 
 `upstream/` is an unmodified copy of github.com/hpmor-book/hpmor (0086a89), with the
 fonts gathered in one folder.
+
+## Credits
+
+Text by Eliezer Yudkowsky; characters and setting by J. K. Rowling. LaTeX edition by the
+[hpmor-book](https://github.com/hpmor-book/hpmor) project. Fonts belong to their authors,
+under the terms in `upstream/font-licenses/Licenses.md`; several are for non-commercial or
+personal use only. `book/LumosPrint.otf` is Sarah McFalls' Lumos in another file format.

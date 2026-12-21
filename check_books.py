@@ -11,8 +11,10 @@ import subprocess
 import sys
 import unicodedata
 
+import fixes
+
 ROOT = pathlib.Path(__file__).resolve().parent
-SKIP = re.compile(r"\\(label|vspace|hspace|vskip|hskip|includegraphics|setlength|setcounter|input|fontspec|"
+SKIP = re.compile(r"\\(label|vspace|hspace|vskip|hskip|includegraphics|setlength|setcounter|input|fontspec|needspace|"
                   r"begin|end|pagebreak|nopagebreak|needspace|enlargethispage|hypertarget|penalty)\*?"
                   r"(\[[^\]]*\])*(\{[^{}]*\})?")
 
@@ -24,8 +26,9 @@ def norm(s):
 
 
 def source(path):
+    raw = fixes.chapter(int(path.stem[-3:]), path.read_text())
     note = False
-    for i, line in enumerate(path.read_text().splitlines(), 1):
+    for i, line in enumerate(raw.splitlines(), 1):
         line = re.sub(r"(?<!\\)%.*", "", line)
         line = re.sub(r"\\authorsnotetext\{.*", "", line)
         if r"\begin{chapterOpeningAuthorNote}" in line:  # upstream leaves these out of print
@@ -49,15 +52,10 @@ def source(path):
 bad = 0
 for v in json.loads((ROOT / "volumes.json").read_text()):
     n = v["number"]
-    raw = subprocess.run(["pdftotext", str(ROOT / f"out/{n}-contents-A5.pdf"), "-"],
+    raw = subprocess.run(["pdftotext", "-x", "0", "-y", "37", "-W", "420", "-H", "521", str(ROOT / f"out/{n}-contents-A5.pdf"), "-"],
                          capture_output=True, text=True, check=True).stdout
-    pages = []
-    for k, p in enumerate(raw.split("\f")[4:]):
-        rows = [r for r in p.split("\n") if r.strip()]
-        rows = [r for r in rows if norm(r) != str(k + 1)]
-        if rows and rows[0].replace(" ", "").upper().startswith(("HARRYPOTTERAND", "CHAPTER", "APPENDIX")) and len(rows) > 5:
-            rows = rows[1:]
-        pages.append(norm("".join(rows)))
+    # the crop above leaves out running heads and page numbers
+    pages = [norm(p) for p in raw.split("\f")[4:]]
     text = "".join(pages)
     ids = [c for c in range(v["first"], v["last"] + 1) if c not in v["appendix"]] if "appendix" in v else list(range(v["first"], v["last"] + 1))
     ids += v.get("appendix", [])
@@ -81,7 +79,7 @@ for v in json.loads((ROOT / "volumes.json").read_text()):
                     continue
                 missed += 1
                 print(f"  vol {n} ch {c} line {i}: {shown[:90]!r}\n      source …{t[max(0,cut-15):cut+25]}  pdf …{text[max(0,a-15):a+25]}")
-            elif len(t) > 25:
+            elif len(t) > 25 and at < pos + 3000:
                 pos = at + len(t)
         if pos == start:
             print(f"  vol {n} ch {c}: NOTHING FOUND")
