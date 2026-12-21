@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draw the three A5 softcover wraps in CMYK. Output: out/<n>-cover-A5.pdf
+"""Draw the three A5 hardcover case wraps in CMYK. Output: out/<n>-cover-A5.pdf
 
 Everything is DeviceCMYK. Text and shapes are vector outlines (no fonts in the
 file); only the soft glow behind them is an image, at 300 ppi.
@@ -22,12 +22,15 @@ from reportlab.pdfgen import canvas
 
 ROOT = pathlib.Path(__file__).resolve().parent
 MM = 72 / 25.4
-W, H, BLEED = 148.0, 210.0, 5.0
+# Hard case for a 148 x 210 mm block. The shop gave only the spine widths; the
+# rest are usual case-binding sizes, to be confirmed by the shop before printing.
+W, H = 152.0, 216.0   # one side from spine edge to fore edge; boards 3 mm over the block
+WRAP = 18.0           # turned over the board edges and glued inside, on all four sides
+JOINT = 7.0           # hinge groove beside the spine: the art is centred on the flat board
 PPI = 300
 
-# (sheets, spine mm) quoted by the print shop on 2026-12-18 for satin 100 g
-# inside and satin 250 g cover
-SHOP_SPINES = [(177, 23.5), (144, 19.5), (201, 26.5), (198, 26.0), (117, 16.0), (162, 22.0)]
+# spine in mm by page count, quoted by the print shop on 2026-12-21 for hard cases
+SHOP_SPINES = {480: 33.0, 464: 32.0, 524: 36.0}
 
 BG = (.65, .60, .45, .85)       # rich black, 255 % total ink
 GLOW = (.78, .74, .00, .08)     # violet halo
@@ -112,12 +115,6 @@ def outline(path, face, text, size, x, y, track=0.0, down=False):
         face.gs[g].draw(PathPen(face.gs, path, m))
 
 
-def spine_mm(sheets):
-    n, s = np.array(SHOP_SPINES).T
-    slope, base = np.polyfit(n, s, 1)
-    return round((slope * sheets + base) * 2) / 2, slope, base
-
-
 def shape_points(n, cx, cy, r):
     """Closed outlines (mm) for the volume symbol: wand, stone, cloak."""
     t = r * .17  # stroke
@@ -139,23 +136,23 @@ def shape_points(n, cx, cy, r):
 def build(v, pages):
     n = v["number"]
     sheets = pages // 2
-    spine, slope, base = spine_mm(sheets)
-    pw, ph = 2 * W + spine + 2 * BLEED, H + 2 * BLEED
-    back_c = BLEED + W / 2
-    spine_c = BLEED + W + spine / 2
-    front_c = BLEED + W + spine + W / 2
+    spine = SHOP_SPINES[pages]  # a new page count needs a new width from the shop
+    pw, ph = 2 * W + spine + 2 * WRAP, H + 2 * WRAP
+    back_c = WRAP + (W - JOINT) / 2
+    spine_c = WRAP + W + spine / 2
+    front_c = WRAP + W + spine + (W + JOINT) / 2
     c0, c1 = (CMYKColor(*c) for c in COLOURS[n])
 
-    out = ROOT / "out" / f"{n}-cover-A5.pdf"
+    out = ROOT / "out" / f"{n}-hardcover-A5.pdf"
     c = canvas.Canvas(str(out), pagesize=(pw * MM, ph * MM), pageCompression=1, enforceColorSpace="CMYK")
     c.setTitle(f"Harry Potter {v['subtitle']} - cover")
-    b = BLEED * MM
-    c.setTrimBox((b, b, pw * MM - b, ph * MM - b))
+    # The whole sheet is needed: a trim box at the board edge could lose the wrap
+    c.setTrimBox((0, 0, pw * MM, ph * MM))
     c.setBleedBox((0, 0, pw * MM, ph * MM))
 
     glow = []  # (kind, data, blur mm, strength)
     art = []   # (path, x0, y0, x1, y1) gradient-filled
-    up = lambda y_top: BLEED + H - y_top  # mm from trim top -> mm from page bottom
+    up = lambda y_top: WRAP + H - 3 - y_top  # mm from the block's top edge -> mm from page bottom
 
     def line(text, size, cx, y_top, track=.05, halo=.16):
         p = c.beginPath()
@@ -202,12 +199,12 @@ def build(v, pages):
     y += down("AND THE", 7, y) + 2.5
     y += down(title, 12.8, y)
     author = LUMOS.width("ELIEZER YUDKOWSKY", 10.5, .04) / MM
-    numeral_top = H - 17
+    numeral_top = 210 - 17
     a_top = numeral_top - 8 - author
     assert a_top - y > 16, f"spine text too long: {a_top - y:.1f} mm left for the symbol"
     symbol(spine_c, up((y + a_top) / 2), 5, .9)
     down("ELIEZER YUDKOWSKY", 10.5, a_top)
-    line("I" * n, 14, spine_c, H - 12, track=.12)
+    line("I" * n, 14, spine_c, 210 - 12, track=.12)
 
     # ---- back
     blurb, quote, who = BACK[n]
@@ -286,7 +283,7 @@ def build(v, pages):
     w.compress_identical_objects(remove_unreferenced=True)
     w.write(str(out))
     print(f"volume {n}: {pages} pages = {sheets} sheets, spine {spine} mm "
-          f"(fit {slope:.4f} x sheets + {base:.2f}), page {pw:.1f} x {ph:.1f} mm, max ink {tac:.0f} %")
+          f"sheet {pw:.1f} x {ph:.1f} mm, max ink {tac:.0f} %")
 
 
 def gauss(a, sigma):

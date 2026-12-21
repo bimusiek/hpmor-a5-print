@@ -53,11 +53,25 @@ def main():
         fmt = d / "layout" / "hp-format.tex"
         fmt.write_text("\n".join(l for l in fmt.read_text().splitlines()
                                  if "gitinfo2" not in l and "{pagecolor}" not in l)
-                       .replace("{Lumos}", "{LumosPrint.otf}") + "\n")
+                       .replace("{Lumos}", "{LumosPrint.otf}")
+                       .replace("{AlegreyaSans-Italic}", "{HPParsel.otf}") + "\n")
+        # Tectonic's bundle has another AlegreyaSans-Italic with a different glyph
+        # order. Under its own name the text was laid out with one file and embedded
+        # from the other, which printed all Parseltongue as garbage.
+        shutil.copy(ROOT / "upstream/fonts/AlegreyaSans-Italic.otf", d / "HPParsel.otf")
+        # Contents: small caps for "part X" only, not for the whole title
+        markup = d / "layout" / "hp-markup.tex"
+        old = r"\abbrev{#3, part #4}: #5}"
+        assert markup.read_text().count(old) == 1
+        markup.write_text(markup.read_text().replace(old, r"#3, \abbrev{part #4}: #5}"))
         shutil.copy(ROOT / "book" / "LumosPrint.otf", d)
         # This font forbids embedding, and print files need every font embedded
         omake = d / "chapters" / "hpmor-chapter-064.tex"
-        omake.write_text(omake.read_text().replace("{Thundercats}", "{LumosPrint.otf}"))
+        hamlet = r"\OmakeIVsection[1.2]{Prince Hamlet"
+        text = omake.read_text().replace("{Thundercats}", "{LumosPrint.otf}")
+        assert text.count(hamlet) == 1
+        # keep this heading off the foot of the page before its text
+        omake.write_text(text.replace(hamlet, "\\clearpage\n" + hamlet))
         # The closing emblem is RGB black upstream; the interior prints in black only
         sign = "images/Deathly_Hallows_Sign.pdf"
         subprocess.run(["gs", "-q", "-dNOPAUSE", "-dBATCH", "-sDEVICE=pdfwrite",
